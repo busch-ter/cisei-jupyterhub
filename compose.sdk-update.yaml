@@ -1,0 +1,7 @@
+services:
+  jupyterhub:
+    volumes:
+      - /opt/cisei/wheels:/opt/cisei/wheels:ro
+      - ./config/sdk_volume_guard.py:/srv/jupyterhub/sdk_volume_guard.py:ro
+      - ./config/sdk_image_manager.py:/srv/jupyterhub/sdk_image_manager.py:ro
+      - ./config/sdk_container_manager.py:/srv/jupyterhub/sdk_container_manager.py:ro

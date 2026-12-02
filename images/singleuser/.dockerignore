@@ -1,0 +1,8 @@
+**
+!Dockerfile.singleuser
+!init_user_files.py
+!image_data/
+!image_data/aux.py
+!image_data/env.py
+!image_data/geo_notebook.py
+!image_data/start_v2.ipynb

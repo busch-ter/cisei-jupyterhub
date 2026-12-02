@@ -1,0 +1,61 @@
+# Credenciais e configuracoes privadas
+/secrets/
+/runtime/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+*jupyterhub_cookie_secret*
+*.sqlite*
+*.db
+
+# Backups e arquivos legados
+/backups/
+/legacy-prod-vibeplanner/
+**/bkp/
+*.bak*
+*.backup*
+*_backup*
+*.bkp*
+*.old
+*~
+
+# Testes antigos e arquivos temporarios
+/test/
+/config/jupyterhub_test.py
+*.tmp
+*.temp
+*.log
+.ipynb_checkpoints/
+
+# Compose antigo, nao utilizado
+/compose.yaml
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Node.js e JupyterLab
+node_modules/
+lib/
+labextension/
+dist/
+build/
+*.tsbuildinfo
+
+# Pacotes e imagens
+*.whl
+*.tar
+*.tar.gz
+*.zip
+
+# Dados persistentes
+/workspaces/
+/volumes/
+/data/

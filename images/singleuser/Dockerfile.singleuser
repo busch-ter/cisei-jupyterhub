@@ -1,0 +1,92 @@
+FROM quay.io/jupyterhub/singleuser:5.4.3
+
+USER root
+
+# =====================================================
+# Pacotes do sistema
+# =====================================================
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    htop \
+    sudo \
+ && rm -rf /var/lib/apt/lists/*
+
+# =====================================================
+# Stack geoespacial (Conda)
+# =====================================================
+
+RUN conda install -y -c conda-forge \
+    gdal \
+    proj \
+    fiona \
+ && conda clean -afy
+
+# =====================================================
+# Pacotes Python
+# =====================================================
+
+RUN pip install --no-cache-dir \
+    openai==3.13.0 \
+    mcp==2.1.1 \
+    reportlab==5.0.1 \
+    pillow \
+    ipywidgets==8.1.2 \
+    jupyterlab_widgets==3.0.10 \
+    ipyleaflet==0.20.0 \
+    numpy \
+    pandas \
+    matplotlib \
+    requests \
+    shapely \
+    pyproj \
+    rasterio \
+    geopandas \
+    duckdb \
+    pyarrow \
+    s2sphere
+
+# =====================================================
+# Variáveis do GDAL / PROJ
+# =====================================================
+
+ENV PROJ_LIB=/opt/conda/share/proj
+ENV GDAL_DATA=/opt/conda/share/gdal
+ENV PROJ_NETWORK=OFF
+
+# =====================================================
+# Arquivos do CISEI
+# =====================================================
+
+RUN mkdir -p /opt/cisei/image_data
+
+COPY image_data/ /opt/cisei/image_data/
+COPY init_user_files.py /opt/cisei/init_user_files.py
+
+RUN chmod +x /opt/cisei/init_user_files.py
+
+# =====================================================
+# Bash personalizado
+# =====================================================
+
+RUN printf '\n# mensagem custom\n' >> /home/jovyan/.bashrc \
+ && printf 'echo "=== Bem-vindo ao ambiente CISEI ==="\n' >> /home/jovyan/.bashrc \
+ && chown jovyan:users /home/jovyan/.bashrc
+
+#======================================================
+# Sudo
+# =====================================================
+
+RUN usermod -aG sudo jovyan \
+ && echo '%sudo ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/99-sudo-nopasswd \
+ && chmod 440 /etc/sudoers.d/99-sudo-nopasswd
+
+# =====================================================
+# Cache do Matplotlib
+# =====================================================
+
+RUN mkdir -p /home/jovyan/.cache/matplotlib \
+ && chown -R ${NB_UID}:${NB_GID} /home/jovyan/.cache
+
+ENV MPLCONFIGDIR=/home/jovyan/.cache/matplotlib
+
+USER ${NB_UID}

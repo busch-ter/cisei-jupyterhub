@@ -1,0 +1,11 @@
+FROM cisei/singleuser:base
+
+USER root
+
+RUN rm -rf /opt/conda/share/jupyter/labextensions/cisei-jupyterlab
+
+COPY labextension/ /opt/conda/share/jupyter/labextensions/cisei-jupyterlab/
+
+RUN chmod -R a+rX /opt/conda/share/jupyter/labextensions/cisei-jupyterlab
+
+USER jovyan

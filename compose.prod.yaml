@@ -1,0 +1,36 @@
+services:
+  jupyterhub:
+    build:
+      context: .
+      dockerfile: Dockerfile.hub
+
+    image: cisei/jupyterhub:dev-docker
+    container_name: jupyterhub-dev
+
+    restart: unless-stopped
+
+    env_file:
+      - ./secrets/jupyterhub.env
+
+    network_mode: host
+
+    working_dir: /home/ciseiadmin
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./config/jupyterhub_config.py:/srv/jupyterhub/jupyterhub_config.py:ro
+      - ./config/jupyterhub_vibeplanner.py:/srv/jupyterhub/jupyterhub_vibeplanner.py:ro
+      - ./config/devauthenticator.py:/srv/jupyterhub/devauthenticator.py:ro
+
+      - ./runtime/jupyterhub.sqlite:/home/ciseiadmin/jupyterhub.sqlite
+      - ./runtime/jupyterhub_cookie_secret:/home/ciseiadmin/jupyterhub_cookie_secret:ro
+      - /home/ciseiadmin/planapp-users:/home/ciseiadmin/planapp-users
+      - /home/ciseiadmin/planapp-mcp:/home/ciseiadmin/planapp-mcp:ro
+      - /home/ciseiadmin/geodatasets:/home/ciseiadmin/geodatasets:ro
+      - /home/ciseiadmin/minio/data:/home/ciseiadmin/minio/data:ro
+      - /mnt/cache:/mnt/cache
+
+    command:
+      - jupyterhub
+      - -f
+      - /srv/jupyterhub/jupyterhub_config.py

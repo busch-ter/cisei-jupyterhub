@@ -1,0 +1,5 @@
+**
+!Dockerfile.builder
+!Dockerfile.singleuser
+!labextension/
+!labextension/**
