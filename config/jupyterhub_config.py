@@ -1037,3 +1037,7 @@ c.DevAndCognitoAuthenticator.logout_redirect_url = "https://ciseiplan.netiswork.
 c.Authenticator.admin_users = {
     "fernando.busch@ter.grupomarista.org.br",
 }
+
+
+# Preservar os servidores dos usuarios durante atualizacoes do Hub.
+c.JupyterHub.cleanup_servers = False
