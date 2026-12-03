@@ -86,9 +86,32 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
       await panel.sessionContext.ready;
 
-      if (panel.sessionContext.session?.kernel?.status === 'busy') {
-        throw new Error('O kernel do planejador esta ocupado.');
+      // Nunca interromper um planejamento em andamento.
+      const kernel = panel.sessionContext.session?.kernel;
+
+      if (!kernel) {
+        throw new Error('Kernel do planejador indisponivel.');
       }
+
+      if (kernel.status !== 'idle') {
+        throw new Error(
+          'O kernel do planejador nao esta disponivel: ' +
+          kernel.status
+        );
+      }
+
+      // Eliminar variaveis e estado do projeto anterior.
+      console.info('[CISEI] Reiniciando kernel do planejador.');
+
+      await kernel.restart();
+
+      // Eliminar mapas, tabelas e demais saidas anteriores.
+      NotebookActions.clearAllOutputs(notebook);
+
+      // Persistir o notebook sem as saidas antigas.
+      await panel.context.save();
+
+      console.info('[CISEI] Notebook de planejamento limpo.');
 
       notebook.deselectAll();
       notebook.activeCellIndex = firstCodeIndex;
