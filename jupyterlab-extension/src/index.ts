@@ -30,7 +30,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
     const openPlanner = async (project: string): Promise<void> => {
 
-      if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(project)) {
+      if (
+        !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(project) ||
+        project.includes('..')
+      ) {
         throw new Error('Nome de projeto invalido.');
       }
 
@@ -151,9 +154,15 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
       const panel = app.shell.currentWidget as any;
 
-      if (!panel?.context?.path?.endsWith(
-        '/CISEI_Scenario_Builder.ipynb'
-      )) {
+      const notebookPath: string =
+        panel?.context?.path || '';
+
+      const scenarioBuilderNotebooks = [
+        'cisei_workspace/notebooks/CISEI_Scenario_Builder.ipynb',
+        'cisei_workspace/notebooks/CISEI_Scenario_Builder_TEST.ipynb'
+      ];
+
+      if (!scenarioBuilderNotebooks.includes(notebookPath)) {
         return;
       }
 
