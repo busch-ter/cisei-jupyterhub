@@ -67,6 +67,32 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
       const notebook = panel.content;
 
+      // Reconhecer os formatos anterior e multilingue.
+      const initializationCells: number[] = [];
+
+      const normalizedSource = (cell: any): string => {
+        if (!cell || cell.model.type !== 'code') {
+          return '';
+        }
+
+        return cell.model.sharedModel
+          .getSource()
+          .replace(/\s+/g, ' ')
+          .trim();
+      };
+
+      const legacyExpected =
+        'from cisei_scenario_sdk.notebook_app import planning_app ' +
+        'planning_app.launch()';
+
+      const introExpected =
+        'from cisei_scenario_sdk.notebook_app.notebook_intro ' +
+        'import launch_intro intro = launch_intro("planner")';
+
+      const multilingualExpected =
+        'from cisei_scenario_sdk.notebook_app import planning_app ' +
+        'planning_app.launch(intro=intro)';
+
       const firstCodeIndex = notebook.widgets.findIndex(
         (cell: any) => cell.model.type === 'code'
       );
@@ -75,16 +101,30 @@ const plugin: JupyterFrontEndPlugin<void> = {
         throw new Error('Celula de inicializacao nao encontrada.');
       }
 
-      const source: string = notebook.widgets[
-        firstCodeIndex
-      ].model.sharedModel.getSource();
+      const source = normalizedSource(
+        notebook.widgets[firstCodeIndex]
+      );
 
-      const expected =
-        'from cisei_scenario_sdk.notebook_app import planning_app ' +
-        'planning_app.launch()';
+      if (source === legacyExpected) {
 
-      if (source.replace(/\s+/g, ' ').trim() !== expected) {
-        throw new Error('Celula de inicializacao inesperada.');
+        initializationCells.push(firstCodeIndex);
+
+        console.info('[CISEI] Notebook no formato anterior.');
+
+      } else if (
+        firstCodeIndex === 0 &&
+        source === introExpected &&
+        normalizedSource(notebook.widgets[1]) === multilingualExpected
+      ) {
+
+        initializationCells.push(0, 1);
+
+        console.info('[CISEI] Notebook no formato multilingue.');
+
+      } else {
+
+        throw new Error('Celulas de inicializacao inesperadas.');
+
       }
 
       await panel.sessionContext.ready;
@@ -116,13 +156,29 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
       console.info('[CISEI] Notebook de planejamento limpo.');
 
-      notebook.deselectAll();
-      notebook.activeCellIndex = firstCodeIndex;
+      // Executar somente as celulas de inicializacao.
+      for (const index of initializationCells) {
 
-      await NotebookActions.run(
-        notebook,
-        panel.sessionContext
-      );
+        notebook.deselectAll();
+        notebook.activeCellIndex = index;
+
+        const succeeded = await NotebookActions.run(
+          notebook,
+          panel.sessionContext
+        );
+
+        if (!succeeded) {
+          throw new Error(
+            'Falha na celula de inicializacao: ' + (index + 1)
+          );
+        }
+
+        console.info(
+          '[CISEI] Celula de inicializacao executada:',
+          index + 1
+        );
+
+      }
 
 
       await browser.model.cd('/' + directory);
@@ -138,6 +194,141 @@ const plugin: JupyterFrontEndPlugin<void> = {
       execute: async args => {
         await openPlanner(String(args['project'] ?? ''));
       }
+    });
+
+
+    // Language changes are scoped to the active Planner notebook.
+    // This bridge never executes cells or calls planning services.
+
+    let languageObserver: MutationObserver | null = null;
+    let languagePanel: any = null;
+
+    const deliveredLanguages = new WeakMap<
+      HTMLIFrameElement, string
+    >();
+
+    const observedFrames = new WeakSet<HTMLIFrameElement>();
+
+    const syncPlannerLanguage = (): void => {
+
+      const panel = languagePanel;
+
+      if (!panel || app.shell.currentWidget !== panel) {
+        return;
+      }
+
+      const signals = panel.node.querySelectorAll(
+        '[data-cisei-language][data-cisei-notebook-kind="planner"]'
+      );
+
+      const signal = signals.length
+        ? signals[signals.length - 1]
+        : null;
+
+      const language = signal?.getAttribute(
+        'data-cisei-language'
+      ) || '';
+
+      if (!['pt', 'en', 'es'].includes(language)) {
+        return;
+      }
+
+      const frames = panel.node.querySelectorAll(
+        'iframe[data-cisei-view]'
+      ) as NodeListOf<HTMLIFrameElement>;
+
+      for (const frame of Array.from(frames)) {
+
+        const viewId = frame.getAttribute(
+          'data-cisei-view'
+        ) || '';
+
+        if (!/^[a-f0-9]{32}$/.test(viewId)) {
+          continue;
+        }
+
+        if (
+          !frame.hasAttribute('srcdoc') ||
+          frame.getAttribute('sandbox') !== 'allow-scripts'
+        ) {
+          continue;
+        }
+
+        if (!observedFrames.has(frame)) {
+
+          observedFrames.add(frame);
+
+          frame.addEventListener('load', () => {
+            deliveredLanguages.delete(frame);
+            syncPlannerLanguage();
+          });
+        }
+
+        if (
+          deliveredLanguages.get(frame) === language ||
+          !frame.contentWindow
+        ) {
+          continue;
+        }
+
+        // Sandboxed srcdoc documents have an opaque origin.
+        // Only the language and view identifier are transmitted.
+        frame.contentWindow.postMessage(
+          {
+            type: 'cisei:set-language',
+            view_id: viewId,
+            language
+          },
+          '*'
+        );
+
+        deliveredLanguages.set(frame, language);
+      }
+    };
+
+    const connectPlannerLanguage = (): void => {
+
+      languageObserver?.disconnect();
+      languageObserver = null;
+      languagePanel = null;
+
+      const panel = app.shell.currentWidget as any;
+
+      if (
+        !panel ||
+        panel.context?.path !== NOTEBOOK ||
+        !panel.node
+      ) {
+        return;
+      }
+
+      languagePanel = panel;
+
+      languageObserver = new MutationObserver(() => {
+        syncPlannerLanguage();
+      });
+
+      languageObserver.observe(panel.node, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: [
+          'data-cisei-language',
+          'data-cisei-view',
+          'srcdoc'
+        ]
+      });
+
+      syncPlannerLanguage();
+    };
+
+    void app.restored.then(() => {
+
+      app.shell.currentChanged?.connect(() => {
+        connectPlannerLanguage();
+      });
+
+      connectPlannerLanguage();
     });
 
     let scenarioObserver: MutationObserver | null = null;

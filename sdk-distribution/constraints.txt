@@ -33,8 +33,8 @@ certipy==0.2.2
 cffi==2.0.0
 charset-normalizer==3.4.6
 cisei-features-sdk==0.1.1
-cisei-planning-sdk==0.1.36
-cisei-scenario-sdk==0.1.3.dev21
+cisei-planning-sdk==0.1.36+i18n.1
+cisei-scenario-sdk==0.1.3.dev23
 click==8.4.2
 click-plugins==1.1.1.2
 cligj==0.7.2
