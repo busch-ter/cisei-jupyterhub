@@ -1,3 +1,3 @@
-cisei-scenario-sdk==0.1.3.dev23
+cisei-scenario-sdk==0.1.3
 cisei-planning-sdk==0.1.36+i18n.1
 cisei-features-sdk==0.1.1
