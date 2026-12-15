@@ -1,5 +1,5 @@
 {
-  "cisei-scenario-sdk": "0.1.4.dev1",
-  "cisei-planning-sdk": "0.1.36+i18n.1",
+  "cisei-scenario-sdk": "0.1.4.dev7",
+  "cisei-planning-sdk": "0.1.60",
   "cisei-features-sdk": "0.1.1"
 }
