@@ -34,7 +34,7 @@ cffi==2.0.0
 charset-normalizer==3.4.6
 cisei-features-sdk==0.1.1
 cisei-planning-sdk==0.1.60
-cisei-scenario-sdk==0.1.4.dev7
+cisei-scenario-sdk==0.1.4.dev9
 click==8.4.2
 click-plugins==1.1.1.2
 cligj==0.7.2
